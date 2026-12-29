@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clef Affiliate — Earn per sale</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#07140f;color:#eef7f1}
+.wrap{max-width:520px;margin:auto;padding:20px 16px 40px}.brand{font-weight:800}.brand span{color:#1ed18a}
+h1{font-size:2rem;line-height:1.15;margin:18px 0 8px}.sub{color:#b9cec2;margin:0 0 18px}
+.card{background:#0e2419;border:1px solid #1e3d2d;border-radius:18px;padding:18px;margin:14px 0}
+label{display:block;font-size:.85rem;color:#b9cec2;margin:12px 0 5px}input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4d3a;background:#07140f;color:#fff;font-size:1rem}
+.btn{width:100%;padding:15px;border:0;border-radius:14px;background:#1ed18a;color:#04110c;font-weight:800;font-size:1.05rem;margin-top:16px;cursor:pointer}
+.btn2{background:transparent;color:#1ed18a;border:1px solid #1ed18a}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#0e2419;border:1px solid #1e3d2d;border-radius:16px;padding:14px}
+.stat b{font-size:1.45rem;display:block}.stat small{color:#b9cec2}
+.offer{border-top:1px solid #1e3d2d;padding:14px 0}.offer:first-of-type{border:0}
+.offer h3{margin:0}.earn{color:#e6c56a;font-weight:800}.link{display:flex;gap:8px;margin-top:9px}
+.link input{font-size:.82rem}.copy{flex:0 0 auto;padding:0 16px;border:0;border-radius:12px;background:#1ed18a;font-weight:800;cursor:pointer}
+.rules{color:#b9cec2;font-size:.92rem;padding-left:20px}.hide{display:none}.note{font-size:.85rem;color:#8fae9d;text-align:center}
+</style></head><body><div class="wrap">
+<div class="brand">Clef <span>Digital Training</span> · Affiliate</div>
+
+<section id="join">
+<h1>Promote. Get paid weekly.</h1>
+<p class="sub">Earn <b>₦500</b> for every Digital Clef sale through your link.</p>
+<div class="card">
+<label>Full name</label><input id=name placeholder="Your name">
+<label>Email</label><input id=email type="email" placeholder="you@email.com">
+<label>WhatsApp number</label><input id=wa placeholder="080...">
+<label>Password</label><input id=pw type="password" placeholder="Create password">
+<button class="btn" onclick="auth(0)">Join free — get my link</button>
+<button class="btn btn2" onclick="auth(1)">I already joined — log in</button>
+</div>
+<p class="note"></p>
+</section>
+
+<section id="dash" class="hide">
+<h1>Your affiliate page</h1>
+<p class="sub">Share your link. We track every sale.</p><button class="btn btn2" onclick="logout()">Log out</button>
+<div class="grid">
+<div class="stat"><small>Clicks</small><b id=clicks>0</b></div>
+<div class="stat"><small>Checkout starts</small><b id=starts>0</b></div>
+<div class="stat"><small>Paid sales</small><b id=paid>0</b></div>
+<div class="stat"><small>Commission owed</small><b id=owed>₦0</b></div>
+</div>
+
+<div class="card"><h2 style="margin-top:0">Your links</h2>
+<div class="offer"><h3>Digital Clef — 23 courses</h3><div>₦3,500 · <span class="earn">You earn ₦500/sale</span></div>
+<div class="link"><input readonly id=l0 readonly><button class="copy" onclick="cp(this)">Copy</button></div></div>
+
+<div class="offer"><h3>December Promo — 14 courses</h3><div>₦2,500 · <span class="earn">You earn ₦350/sale</span></div>
+<div class="link"><input readonly id=l1 readonly><button class="copy" onclick="cp(this)">Copy</button></div></div>
+
+<div class="offer"><h3>Questions Nobody Asks — 7 guides</h3><div>₦2,000 · <span class="earn">You earn ₦300/sale</span></div>
+<div class="link"><input readonly id=l2 readonly><button class="copy" onclick="cp(this)">Copy</button></div></div>
+</div>
+
+<div class="card"><h2 style="margin-top:0">Weekly payout</h2>
+<p class="sub">Paid every week. Minimum ₦2,000. Only confirmed payments count.</p>
+<label>Bank</label><input id=bank placeholder="Bank name">
+<label>Account number</label><input id=acct inputmode="numeric" placeholder="Account number">
+<label>Account name</label><input id=acctname placeholder="Account name">
+<button class="btn" onclick="saveBank()">Save bank details</button><p class=note id=msg></p>
+<p class="note">Commission paid so far: <span id=paidout>₦0</span></p></div>
+
+<div class="card"><h2 style="margin-top:0">Rules</h2>
+<ul class="rules"><li>No fake earnings or fake testimonials.</li>
+<li>Do not buy through your own link.</li>
+<li>Refunded sales earn no commission.</li>
+<li>Use only Clef Digital Training name and real course details.</li></ul></div>
+</section>
+</div>
+<script>
+const $=id=>document.getElementById(id),money=n=>'₦'+Number(n).toLocaleString();
+async function auth(login){const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:login?'login':'join',name:$('name').value,email:$('email').value,whatsapp:$('wa').value,password:$('pw').value})});const d=await r.json();if(!r.ok)return alert(d.error);load()}
+async function load(){const r=await fetch('/api/me');if(!r.ok)return;const d=await r.json();join.classList.add('hide');dash.classList.remove('hide');
+clicks.textContent=d.clicks;starts.textContent=d.starts;paid.textContent=d.paid;owed.textContent=money(d.owed);paidout.textContent=money(d.paidOut);
+d.links.forEach((l,i)=>$('l'+i).value=l.url);bank.value=d.bank.bank;acct.value=d.bank.account_number;acctname.value=d.bank.account_name}
+async function saveBank(){const r=await fetch('/api/me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({bank:bank.value,account_number:acct.value,account_name:acctname.value})});msg.textContent=r.ok?'Saved.':'Could not save.'}
+async function logout(){await fetch('/api/logout',{method:'POST'});location.reload()}
+function cp(b){navigator.clipboard.writeText(b.previousElementSibling.value);b.textContent='Copied'}
+load();
+</script></body></html>
