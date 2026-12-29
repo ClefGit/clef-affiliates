@@ -123,10 +123,16 @@ if(mode==='signup'&&password.length<6){msg.className='msg err';msg.textContent='
 btn.disabled=true;btn.textContent=mode==='signup'?'Creating your account…':'Logging you in…';
 try{await api('/api/auth',{method:'POST',body:JSON.stringify(mode==='signup'?{action:'signup',name:$('name').value.trim(),email,whatsapp:$('wa').value.trim(),password}:{action:'login',email,password})});await load()}
 catch(err){msg.className='msg err';msg.textContent=err.message}finally{btn.disabled=false;btn.textContent=mode==='signup'?'Create free account →':'Log in →'}});
-function productName(l,i){const given=l.name||l.title||l.product;if(given)return given;try{const host=new URL(l.url).hostname.replace(/^www\./,'');if(host)return host}catch(e){}return 'Clef course '+(i+1)}
-function renderProducts(links){const wrap=$('productList');
-if(!links||!links.length){wrap.innerHTML='<div class="card empty"><b>No links yet</b>Your personal affiliate links will appear here once they are ready. Please check back shortly.</div>';return}
-wrap.innerHTML=links.map((l,i)=>`<article class="card"><div class="product"><div class="thumb">🎓</div><div style="min-width:0"><h4>${esc(productName(l,i))}</h4><p>Share this personal link — you earn commission for every paid sale made through it.</p><p style="margin-top:8px"><span class="pill">Up to ₦500 commission</span> <span class="pill">Weekly payout</span></p></div></div><div class="linkRow"><input readonly value="${esc(l.url)}" aria-label="Your affiliate link" onclick="this.select()"><button class="btn small" type="button" data-copy="${esc(l.url)}">Copy link</button><a class="btn ghost small" style="text-decoration:none;display:inline-grid;place-items:center" href="${esc(l.url)}" target="_blank" rel="noopener">Open ↗</a></div></article>`).join('');
+const PRODUCTS=[
+{name:'Digital Clef',commission:500,url:src=>'https://digital-clef-git.pages.dev/?src='+src},
+{name:'December',commission:350,url:src=>'https://december-promo.pages.dev/digital-training/?src='+src},
+{name:'Questions',commission:300,url:src=>'https://questions-nobody-asks.pages.dev/?src='+src+'#get'}];
+function affiliateSrc(d,links){if(d&&d.code)return 'aff-'+d.code;if(d&&d.src)return d.src;
+for(const l of (links||[])){try{const src=new URL(l.url).searchParams.get('src');if(src)return src}catch(e){}}return ''}
+function renderProducts(links,d){const wrap=$('productList');const src=affiliateSrc(d,links);
+if(!src){wrap.innerHTML='<div class="card empty"><b>No links yet</b>Your personal affiliate links will appear here once they are ready. Please check back shortly.</div>';return}
+const list=PRODUCTS.map(p=>({name:p.name,commission:p.commission,url:p.url(encodeURIComponent(src))}));
+wrap.innerHTML=list.map(l=>`<article class="card"><div class="product"><div class="thumb">🎓</div><div style="min-width:0"><h4>${esc(l.name)}</h4><p>Share this personal link — you earn <b>${naira(l.commission)}</b> for every paid sale made through it.</p><p style="margin-top:8px"><span class="pill">${naira(l.commission)} commission</span> <span class="pill">Weekly payout</span></p></div></div><div class="linkRow"><input readonly value="${esc(l.url)}" aria-label="Your ${esc(l.name)} affiliate link" onclick="this.select()"><button class="btn small" type="button" data-copy="${esc(l.url)}">Copy link</button><a class="btn ghost small" style="text-decoration:none;display:inline-grid;place-items:center" href="${esc(l.url)}" target="_blank" rel="noopener">Open ↗</a></div></article>`).join('');
 wrap.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied ✓';toast('Your affiliate link is copied — share it anywhere.');setTimeout(()=>b.textContent='Copy link',2200)}catch(e){b.parentElement.querySelector('input').select();toast('Link selected — press copy to share it.')}})}
 function renderSales(d){const wrap=$('salesWrap');
 if(Array.isArray(d.sales)&&d.sales.length){wrap.innerHTML='<table><thead><tr><th>Sale</th><th>Date</th><th class="num">Commission</th><th>Status</th></tr></thead><tbody>'+d.sales.map(s=>`<tr><td>${esc(s.product||s.name||'Paid sale')}</td><td>${esc(s.date||s.created_at||'—')}</td><td class="num">${naira(s.commission)}</td><td><span class="status">${esc(s.status||'Recorded')}</span></td></tr>`).join('')+'</tbody></table>';return}
@@ -137,7 +143,7 @@ $('greeting').textContent=first?('Hello, '+first+' 👋'):'Your dashboard';$('si
 $('statOwed').textContent=naira(d.owed);$('statPaidOut').textContent=naira(d.paidOut);$('statEarned').textContent=naira(d.earned);
 $('statClicks').textContent=Number(d.clicks||0).toLocaleString('en-NG');$('statStarts').textContent=Number(d.starts||0).toLocaleString('en-NG');$('statPaid').textContent=Number(d.paid||0).toLocaleString('en-NG');
 if(d.clicks>0){const pct=Math.min(100,Math.round((d.paid/d.clicks)*100));$('convText').textContent=pct+'% of clicks became paid sales.';$('convBar').style.width=pct+'%'}else{$('convText').textContent='Share your links to make your first sale.';$('convBar').style.width='0%'}
-renderProducts(d.links);renderSales(d);
+renderProducts(d.links,d);renderSales(d);
 const bank=d.bank||{};$('bank').value=bank.bank||'';$('acct').value=bank.account_number||'';$('acctName').value=bank.account_name||'';
 if(bank.account_number){$('bankSaved').classList.remove('hidden');$('bankSavedText').textContent=[bank.bank,bank.account_number,bank.account_name].filter(Boolean).join(' · ');$('bankPill').textContent='✓ Bank details saved'}else{$('bankSaved').classList.add('hidden');$('bankPill').textContent='Bank details needed for payout'}}
 async function load(){try{render(await api('/api/me'))}catch(e){$('dashView').classList.add('hidden');$('authView').classList.remove('hidden')}}
