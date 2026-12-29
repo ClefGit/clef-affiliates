@@ -1,0 +1,6 @@
+export function json(o,s=200,h={}){return new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json',...h}})}
+export async function hash(pw,salt){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+export async function session(db,id){const t=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');await db.prepare('INSERT INTO affiliate_sessions(token,affiliate_id,expires) VALUES(?,?,?)').bind(t,id,Math.floor(Date.now()/1000)+2592000).run();return t}
+export async function me(req,db){const m=(req.headers.get('cookie')||'').match(/aff=([a-f0-9]+)/);if(!m)return null;return db.prepare('SELECT a.* FROM affiliate_sessions s JOIN affiliates a ON a.id=s.affiliate_id WHERE s.token=? AND s.expires>?').bind(m[1],Math.floor(Date.now()/1000)).first()}
+export function links(code){const s='aff-'+encodeURIComponent(code);return[{url:'https://digital-clef-git.pages.dev/?src='+s},{url:'https://december-promo.pages.dev/digital-training/?src='+s},{url:'https://questions-nobody-asks.pages.dev/?src='+s+'#get'}]}
+export function commission(amount_kobo,status,self){if(status!=='paid'||self)return 0;return {350000:500,250000:350,200000:300}[amount_kobo]||0}
