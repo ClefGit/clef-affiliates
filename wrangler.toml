@@ -1,0 +1,7 @@
+name="clef-affiliates"
+compatibility_date="2026-12-29"
+pages_build_output_dir="public"
+[[d1_databases]]
+binding="DB"
+database_name="digital-training-db"
+database_id="9abfc289-89db-4970-8912-ac8af6a88eae"
